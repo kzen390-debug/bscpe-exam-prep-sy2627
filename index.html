@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BSCpE 3-1 Exam Prep — SY2627-1T</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <header class="topbar glass">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">CpE</span>
+        <div>
+          <div class="brand-title">BSCpE 3-1 Exam Prep</div>
+          <div class="brand-sub">SY2627-1T &middot; Prelim to Final</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Study Modes">
+        <button class="tab-btn active" data-view="reviewer" role="tab" aria-selected="true">Reviewer</button>
+        <button class="tab-btn" data-view="flashcards" role="tab" aria-selected="false">Flashcards</button>
+        <button class="tab-btn" data-view="quiz" role="tab" aria-selected="false">Quiz</button>
+        <button class="tab-btn" data-view="formulas" role="tab" aria-selected="false">Formulas</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <a id="driveArchiveLink" class="ghost-link" target="_blank" rel="noopener">All 72 Handouts</a>
+        <a id="finalsPdfLink" class="ghost-link" target="_blank" rel="noopener">Finals PDFs</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="stats-strip glass" aria-label="Study Progress">
+      <div class="stat-item">
+        <span class="stat-label">Handouts Reviewed</span>
+        <span class="stat-value"><strong id="statReviewed">0</strong> / <span id="statTotalHandouts">72</span></span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Cards Mastered</span>
+        <span class="stat-value"><strong id="statMastered">0</strong> / <span id="statTotalCards">108</span></span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Quiz Accuracy</span>
+        <span class="stat-value"><strong id="statAccuracy">--</strong></span>
+      </div>
+      <div class="stat-item progress-wrap">
+        <div class="progress-track"><div id="overallProgressBar" class="progress-fill"></div></div>
+        <button id="resetProgressBtn" class="text-btn" title="Reset saved local progress">Reset</button>
+      </div>
+    </section>
+
+    <section class="filter-bar glass">
+      <div class="filter-row">
+        <select id="courseSelect" class="glass-select" aria-label="Filter by course">
+          <option value="all">All 9 Courses</option>
+        </select>
+        <div class="term-pills" id="termPills" role="group" aria-label="Filter by term">
+          <button class="pill active" data-term="all">All Terms</button>
+          <button class="pill" data-term="Prelim">Prelim</button>
+          <button class="pill" data-term="Midterm">Midterm</button>
+          <button class="pill" data-term="Prefinal">Prefinal</button>
+          <button class="pill" data-term="Final">Final</button>
+        </div>
+        <div class="search-box">
+          <input id="searchInput" type="search" placeholder="Search handouts, topics, formulas..." autocomplete="off" />
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: REVIEWER -->
+    <section id="view-reviewer" class="view active">
+      <div class="view-head">
+        <h1 class="view-title">Handout Reviewer</h1>
+        <span id="reviewerCount" class="muted mono"></span>
+      </div>
+      <div id="reviewerList" class="handout-grid"></div>
+    </section>
+
+    <!-- VIEW 2: FLASHCARDS -->
+    <section id="view-flashcards" class="view">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title">Flashcards</h1>
+          <p class="view-hint">Tap or press Space to flip &middot; Swipe right (or M) to Master, left (or R) to Review</p>
+        </div>
+        <div class="fc-controls-top">
+          <button id="fcUnmasteredBtn" class="pill">Unmastered Only</button>
+          <button id="fcShuffleBtn" class="pill">Shuffle</button>
+        </div>
+      </div>
+
+      <div id="fcStage" class="fc-stage">
+        <div id="fcCard" class="fc-card glass" tabindex="0" role="button" aria-label="Flashcard, click or press space to flip">
+          <div class="fc-face fc-front">
+            <div class="fc-meta">
+              <span id="fcBadge" class="badge"></span>
+              <span id="fcStatus" class="status-dot"></span>
+            </div>
+            <div id="fcFrontText" class="fc-text"></div>
+            <div class="fc-footer-hint">Tap to reveal answer</div>
+          </div>
+          <div class="fc-face fc-back">
+            <div class="fc-meta">
+              <span id="fcBadgeBack" class="badge"></span>
+              <span class="mono muted">ANSWER</span>
+            </div>
+            <div id="fcBackText" class="fc-text fc-answer"></div>
+            <div class="fc-footer-hint">Swipe right if mastered &middot; left to review again</div>
+          </div>
+        </div>
+
+        <div class="fc-nav">
+          <button id="fcPrevBtn" class="glass-btn">&larr; Prev</button>
+          <button id="fcReviewBtn" class="glass-btn warn">Review Again</button>
+          <span id="fcCounter" class="mono muted">0 / 0</span>
+          <button id="fcMasterBtn" class="glass-btn ok">Mastered</button>
+          <button id="fcNextBtn" class="glass-btn">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: QUIZ -->
+    <section id="view-quiz" class="view">
+      <div id="quizSetup" class="glass panel">
+        <h1 class="view-title">Practice Exam</h1>
+        <p class="muted">Generate a focused quiz from the currently selected course and term filter above.</p>
+        <div class="quiz-options">
+          <label class="opt-group">
+            <span>Questions</span>
+            <select id="quizLengthSelect" class="glass-select">
+              <option value="10">10 Questions</option>
+              <option value="20" selected>20 Questions</option>
+              <option value="all">All Matching</option>
+            </select>
+          </label>
+          <label class="opt-group">
+            <span>Timer</span>
+            <select id="quizTimerSelect" class="glass-select">
+              <option value="0">Untimed</option>
+              <option value="10">10 Minutes</option>
+              <option value="20">20 Minutes</option>
+              <option value="30">30 Minutes</option>
+            </select>
+          </label>
+        </div>
+        <div class="quiz-start-row">
+          <button id="startQuizBtn" class="primary-btn">Start Practice Exam</button>
+          <span id="quizAvailableNote" class="mono muted"></span>
+        </div>
+      </div>
+
+      <div id="quizRunner" class="glass panel hidden">
+        <div class="quiz-top">
+          <span id="quizMetaBadge" class="badge"></span>
+          <div class="quiz-top-right">
+            <span id="quizTimerDisplay" class="mono muted"></span>
+            <span id="quizProgressText" class="mono">1 / 20</span>
+            <button id="quitQuizBtn" class="text-btn">Exit</button>
+          </div>
+        </div>
+        <div class="progress-track thin"><div id="quizProgressBar" class="progress-fill"></div></div>
+        <h2 id="quizQuestionText" class="quiz-question"></h2>
+        <div id="quizOptionsList" class="quiz-choices"></div>
+        <div id="quizExplanation" class="quiz-explain hidden"></div>
+        <div class="quiz-footer">
+          <span class="muted small">Keys 1&ndash;4 to answer &middot; Enter for next</span>
+          <button id="quizNextBtn" class="primary-btn hidden">Next Question &rarr;</button>
+        </div>
+      </div>
+
+      <div id="quizResults" class="glass panel hidden">
+        <h2 class="view-title">Exam Results</h2>
+        <div class="result-hero">
+          <div id="resultScoreBig" class="score-big">0%</div>
+          <div id="resultScoreSub" class="muted">0 of 0 correct</div>
+        </div>
+        <div id="resultBreakdown" class="breakdown-list"></div>
+        <div class="quiz-start-row">
+          <button id="retryMissedBtn" class="primary-btn hidden">Retry Missed Questions</button>
+          <button id="newQuizBtn" class="glass-btn">New Quiz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: FORMULAS -->
+    <section id="view-formulas" class="view">
+      <div class="view-head">
+        <h1 class="view-title">Formula &amp; Reference Sheet</h1>
+        <span id="formulaCount" class="muted mono"></span>
+      </div>
+      <div id="formulaGrid" class="formula-grid"></div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
