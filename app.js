@@ -589,11 +589,98 @@
     }
   });
 
+
+  // --- EXAM SCHEDULE ---
+  function formatCountdown(ms) {
+    if (ms <= 0) return "In Progress";
+    const totalMin = Math.floor(ms / 60000);
+    const d = Math.floor(totalMin / 1440);
+    const h = Math.floor((totalMin % 1440) / 60);
+    const m = totalMin % 60;
+    if (d > 0) return `${d}d ${h}h ${m}m`;
+    return `${h}h ${m}m`;
+  }
+
+  function renderSchedule() {
+    const sched = DATA.examSchedule;
+    if (!sched) return;
+    document.getElementById("scheduleSub").textContent = `${sched.campus} · ${sched.dates}`;
+    const now = Date.now();
+    const upcoming = sched.exams.find((ex) => new Date(ex.endIso).getTime() > now);
+
+    const banner = document.getElementById("nextExamBanner");
+    if (upcoming) {
+      const diff = new Date(upcoming.startIso).getTime() - now;
+      banner.innerHTML = `
+        <div>
+          <div class="next-exam-label">${diff > 0 ? "Next Scheduled Exam" : "Exam In Progress"}</div>
+          <div class="next-exam-title">${escapeHtml(upcoming.courseTitle)}</div>
+          <div class="next-exam-meta">${upcoming.dayLabel} &middot; ${upcoming.timeLabel} &middot; Room <strong>${upcoming.room}</strong></div>
+        </div>
+        <div class="countdown-box">${formatCountdown(diff)}</div>`;
+    } else {
+      banner.innerHTML = `<div><div class="next-exam-label">Final Exams</div><div class="next-exam-title">All Dec 15&ndash;18 departmental exams completed.</div></div>`;
+    }
+
+    const byDay = {};
+    sched.exams.forEach((ex) => {
+      if (!byDay[ex.dayLabel]) byDay[ex.dayLabel] = [];
+      byDay[ex.dayLabel].push(ex);
+    });
+
+    const daysEl = document.getElementById("scheduleDays");
+    const dayHtml = Object.entries(byDay).map(([day, list]) => {
+      const cards = list.map((ex) => {
+        const isDone = new Date(ex.endIso).getTime() <= now;
+        const isNext = upcoming && upcoming.courseId === ex.courseId && upcoming.startIso === ex.startIso;
+        return `
+        <article class="exam-card glass ${isNext ? "is-next" : ""} ${isDone ? "is-done" : ""}">
+          <div class="exam-time-room">
+            <span class="badge">${ex.courseCode} &middot; ${ex.timeLabel}</span>
+            <span class="room-chip">Room ${ex.room}</span>
+          </div>
+          <h3 class="exam-course-title">${escapeHtml(ex.courseTitle)}</h3>
+          <div class="exam-actions">
+            <button class="notes-toggle-btn" data-jump-course="${ex.courseId}" data-jump-view="reviewer">Reviewer</button>
+            <button class="check-btn" data-jump-course="${ex.courseId}" data-jump-view="flashcards">Flashcards</button>
+            <button class="check-btn" data-jump-course="${ex.courseId}" data-jump-view="quiz">Quiz</button>
+          </div>
+        </article>`;
+      }).join("");
+      return `<div class="day-group"><div class="day-heading">${day}</div><div class="exam-row-grid">${cards}</div></div>`;
+    });
+
+    dayHtml.push(`
+      <div class="day-group">
+        <div class="day-heading">Friday, December 18, 2026</div>
+        <div class="glass exam-card"><span class="muted small">No BSCPE 3-1 departmental exams scheduled on Friday.</span></div>
+      </div>`);
+
+    daysEl.innerHTML = dayHtml.join("");
+
+    document.getElementById("scheduleNotes").innerHTML = `
+      <div class="notes-block-title">Reminders</div>
+      <ul>${sched.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>
+      <div class="small muted">${escapeHtml(sched.otherCoursesNote)}</div>`;
+  }
+
+  document.getElementById("scheduleDays").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-jump-course]");
+    if (!btn) return;
+    state.course = btn.dataset.jumpCourse;
+    state.term = "all";
+    state.fcIndex = 0;
+    updateScopeLabel();
+    refreshAll();
+    switchView(btn.dataset.jumpView);
+  });
+
   function refreshAll() {
     renderReviewer();
     renderFlashcards();
     updateQuizAvailability();
     renderFormulas();
+    renderSchedule();
   }
 
   function escapeHtml(str) {

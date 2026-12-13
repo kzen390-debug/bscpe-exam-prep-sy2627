@@ -647,7 +647,7 @@ html, body {
   z-index: 60;
   border-radius: 18px;
   padding: 6px;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   background: rgba(14, 20, 33, 0.86);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -726,4 +726,68 @@ html, body {
   #fcCounter { grid-column: 1 / -1; text-align: center; order: -1; }
   .panel { padding: 16px; }
   .quiz-footer { justify-content: flex-end; }
+}
+
+
+/* Exam Schedule View */
+.next-exam-banner {
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-color: rgba(56, 189, 248, 0.35);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 22, 35, 0.78));
+}
+.next-exam-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent); font-weight: 600; }
+.next-exam-title { font-size: 1.02rem; font-weight: 600; margin: 2px 0; }
+.next-exam-meta { font-size: 0.82rem; color: var(--muted); }
+.countdown-box {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(8, 11, 18, 0.6);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+.schedule-days { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; }
+.day-group { display: flex; flex-direction: column; gap: 8px; }
+.day-heading {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-left: 2px;
+}
+.exam-row-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.exam-card {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.exam-card.is-next { border-color: rgba(56, 189, 248, 0.48); }
+.exam-card.is-done { opacity: 0.62; }
+.exam-time-room { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.room-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ok);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+.exam-course-title { font-size: 0.96rem; font-weight: 600; margin: 0; }
+.exam-actions { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--border); }
+.schedule-notes { padding: 14px 16px; font-size: 0.82rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.schedule-notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: #cbd5e1; }
+@media (max-width: 768px) {
+  .exam-row-grid { grid-template-columns: 1fr; }
 }
