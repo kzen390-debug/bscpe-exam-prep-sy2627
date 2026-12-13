@@ -15,73 +15,109 @@
     <div class="orb orb-2"></div>
   </div>
 
+  <!-- Top Header -->
   <header class="topbar glass">
     <div class="topbar-inner">
       <div class="brand">
         <span class="brand-mark">CpE</span>
-        <div>
+        <div class="brand-copy">
           <div class="brand-title">BSCpE 3-1 Exam Prep</div>
-          <div class="brand-sub">SY2627-1T &middot; Prelim to Final</div>
+          <div class="brand-sub">SY2627-1T &middot; 9 Courses &middot; 72 Handouts</div>
         </div>
       </div>
 
-      <nav class="mode-tabs" role="tablist" aria-label="Study Modes">
+      <!-- Desktop Mode Tabs -->
+      <nav class="mode-tabs desktop-only" role="tablist" aria-label="Study Modes">
         <button class="tab-btn active" data-view="reviewer" role="tab" aria-selected="true">Reviewer</button>
         <button class="tab-btn" data-view="flashcards" role="tab" aria-selected="false">Flashcards</button>
         <button class="tab-btn" data-view="quiz" role="tab" aria-selected="false">Quiz</button>
         <button class="tab-btn" data-view="formulas" role="tab" aria-selected="false">Formulas</button>
       </nav>
 
-      <div class="topbar-actions">
-        <a id="driveArchiveLink" class="ghost-link" target="_blank" rel="noopener">All 72 Handouts</a>
-        <a id="finalsPdfLink" class="ghost-link" target="_blank" rel="noopener">Finals PDFs</a>
-      </div>
+      <!-- Course & Quarter Menu Trigger -->
+      <button id="openMenuBtn" class="menu-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="filterDrawer">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="10" y2="18"/></svg>
+        <span id="activeScopeLabel" class="scope-label">All Courses &middot; All Quarters</span>
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
     </div>
   </header>
 
-  <main class="shell">
-    <section class="stats-strip glass" aria-label="Study Progress">
-      <div class="stat-item">
-        <span class="stat-label">Handouts Reviewed</span>
-        <span class="stat-value"><strong id="statReviewed">0</strong> / <span id="statTotalHandouts">72</span></span>
+  <!-- Course & Quarter Selector Drawer / Mobile Bottom Sheet -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="filterDrawer" class="drawer glass hidden" role="dialog" aria-modal="true" aria-label="Choose Course and Quarter">
+    <div id="drawerHandle" class="drawer-handle" aria-hidden="true"><span></span></div>
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title">Course &amp; Quarter</div>
+        <div class="drawer-sub">Filter reviewer, flashcards, quizzes, and formulas</div>
       </div>
-      <div class="stat-item">
-        <span class="stat-label">Cards Mastered</span>
-        <span class="stat-value"><strong id="statMastered">0</strong> / <span id="statTotalCards">108</span></span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Quiz Accuracy</span>
-        <span class="stat-value"><strong id="statAccuracy">--</strong></span>
-      </div>
-      <div class="stat-item progress-wrap">
-        <div class="progress-track"><div id="overallProgressBar" class="progress-fill"></div></div>
-        <button id="resetProgressBtn" class="text-btn" title="Reset saved local progress">Reset</button>
-      </div>
-    </section>
+      <button id="closeMenuBtn" class="icon-btn" aria-label="Close menu">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
 
-    <section class="filter-bar glass">
-      <div class="filter-row">
-        <select id="courseSelect" class="glass-select" aria-label="Filter by course">
-          <option value="all">All 9 Courses</option>
-        </select>
-        <div class="term-pills" id="termPills" role="group" aria-label="Filter by term">
-          <button class="pill active" data-term="all">All Terms</button>
-          <button class="pill" data-term="Prelim">Prelim</button>
-          <button class="pill" data-term="Midterm">Midterm</button>
-          <button class="pill" data-term="Prefinal">Prefinal</button>
-          <button class="pill" data-term="Final">Final</button>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-label">Quarter</div>
+        <div id="drawerTermPills" class="quarter-grid" role="group" aria-label="Choose Quarter">
+          <button class="q-pill active" data-term="all">All Quarters</button>
+          <button class="q-pill" data-term="Prelim">Prelim</button>
+          <button class="q-pill" data-term="Midterm">Midterm</button>
+          <button class="q-pill" data-term="Prefinal">Prefinal</button>
+          <button class="q-pill" data-term="Final">Final</button>
         </div>
-        <div class="search-box">
-          <input id="searchInput" type="search" placeholder="Search handouts, topics, formulas..." autocomplete="off" />
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">Course</div>
+        <div id="drawerCourseList" class="course-menu-list" role="radiogroup" aria-label="Choose Course"></div>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <a id="driveArchiveLink" class="ghost-link" target="_blank" rel="noopener">All 72 Handouts (Drive)</a>
+      <a id="finalsPdfLink" class="ghost-link" target="_blank" rel="noopener">Finals PDFs (Drive)</a>
+    </div>
+  </aside>
+
+  <main class="shell">
+    <!-- Compact Stats + Search Strip -->
+    <section class="toolbar-row">
+      <div class="stats-strip glass" aria-label="Study Progress">
+        <div class="stat-item">
+          <span class="stat-label">Reviewed</span>
+          <span class="stat-value"><strong id="statReviewed">0</strong>/<span id="statTotalHandouts">72</span></span>
         </div>
+        <div class="stat-item">
+          <span class="stat-label">Mastered</span>
+          <span class="stat-value"><strong id="statMastered">0</strong>/<span id="statTotalCards">144</span></span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-value"><strong id="statAccuracy">--</strong></span>
+        </div>
+        <div class="stat-item progress-wrap">
+          <div class="progress-track"><div id="overallProgressBar" class="progress-fill"></div></div>
+          <button id="resetProgressBtn" class="text-btn" title="Reset saved local progress">Reset</button>
+        </div>
+      </div>
+
+      <div class="search-strip glass">
+        <svg class="icon-sm muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="search" placeholder="Search handouts, terms, formulas..." autocomplete="off" />
+        <button id="clearSearchBtn" class="text-btn hidden" aria-label="Clear search">Clear</button>
       </div>
     </section>
 
     <!-- VIEW 1: REVIEWER -->
     <section id="view-reviewer" class="view active">
       <div class="view-head">
-        <h1 class="view-title">Handout Reviewer</h1>
-        <span id="reviewerCount" class="muted mono"></span>
+        <div>
+          <h1 class="view-title">Handout Reviewer</h1>
+          <span id="reviewerCount" class="muted mono small"></span>
+        </div>
+        <button id="toggleAllNotesBtn" class="pill">Expand All Notes</button>
       </div>
       <div id="reviewerList" class="handout-grid"></div>
     </section>
@@ -91,16 +127,16 @@
       <div class="view-head">
         <div>
           <h1 class="view-title">Flashcards</h1>
-          <p class="view-hint">Tap or press Space to flip &middot; Swipe right (or M) to Master, left (or R) to Review</p>
+          <p class="view-hint">Tap or Space to flip &middot; Swipe right (M) to Master, left (R) to Review</p>
         </div>
         <div class="fc-controls-top">
-          <button id="fcUnmasteredBtn" class="pill">Unmastered Only</button>
+          <button id="fcUnmasteredBtn" class="pill">Unmastered</button>
           <button id="fcShuffleBtn" class="pill">Shuffle</button>
         </div>
       </div>
 
       <div id="fcStage" class="fc-stage">
-        <div id="fcCard" class="fc-card glass" tabindex="0" role="button" aria-label="Flashcard, click or press space to flip">
+        <div id="fcCard" class="fc-card glass" tabindex="0" role="button" aria-label="Flashcard, tap or press space to flip">
           <div class="fc-face fc-front">
             <div class="fc-meta">
               <span id="fcBadge" class="badge"></span>
@@ -112,17 +148,17 @@
           <div class="fc-face fc-back">
             <div class="fc-meta">
               <span id="fcBadgeBack" class="badge"></span>
-              <span class="mono muted">ANSWER</span>
+              <span class="mono muted small">ANSWER</span>
             </div>
             <div id="fcBackText" class="fc-text fc-answer"></div>
-            <div class="fc-footer-hint">Swipe right if mastered &middot; left to review again</div>
+            <div class="fc-footer-hint">Swipe right if mastered &middot; left to review</div>
           </div>
         </div>
 
         <div class="fc-nav">
           <button id="fcPrevBtn" class="glass-btn">&larr; Prev</button>
-          <button id="fcReviewBtn" class="glass-btn warn">Review Again</button>
-          <span id="fcCounter" class="mono muted">0 / 0</span>
+          <button id="fcReviewBtn" class="glass-btn warn">Review</button>
+          <span id="fcCounter" class="mono muted small">0 / 0</span>
           <button id="fcMasterBtn" class="glass-btn ok">Mastered</button>
           <button id="fcNextBtn" class="glass-btn">Next &rarr;</button>
         </div>
@@ -133,7 +169,7 @@
     <section id="view-quiz" class="view">
       <div id="quizSetup" class="glass panel">
         <h1 class="view-title">Practice Exam</h1>
-        <p class="muted">Generate a focused quiz from the currently selected course and term filter above.</p>
+        <p class="muted small">Tests questions from your selected course and quarter in the Course &amp; Quarter menu.</p>
         <div class="quiz-options">
           <label class="opt-group">
             <span>Questions</span>
@@ -155,7 +191,7 @@
         </div>
         <div class="quiz-start-row">
           <button id="startQuizBtn" class="primary-btn">Start Practice Exam</button>
-          <span id="quizAvailableNote" class="mono muted"></span>
+          <span id="quizAvailableNote" class="mono muted small"></span>
         </div>
       </div>
 
@@ -163,8 +199,8 @@
         <div class="quiz-top">
           <span id="quizMetaBadge" class="badge"></span>
           <div class="quiz-top-right">
-            <span id="quizTimerDisplay" class="mono muted"></span>
-            <span id="quizProgressText" class="mono">1 / 20</span>
+            <span id="quizTimerDisplay" class="mono muted small"></span>
+            <span id="quizProgressText" class="mono small">1 / 20</span>
             <button id="quitQuizBtn" class="text-btn">Exit</button>
           </div>
         </div>
@@ -173,7 +209,7 @@
         <div id="quizOptionsList" class="quiz-choices"></div>
         <div id="quizExplanation" class="quiz-explain hidden"></div>
         <div class="quiz-footer">
-          <span class="muted small">Keys 1&ndash;4 to answer &middot; Enter for next</span>
+          <span class="muted small desktop-only">Keys 1&ndash;4 to answer &middot; Enter for next</span>
           <button id="quizNextBtn" class="primary-btn hidden">Next Question &rarr;</button>
         </div>
       </div>
@@ -186,7 +222,7 @@
         </div>
         <div id="resultBreakdown" class="breakdown-list"></div>
         <div class="quiz-start-row">
-          <button id="retryMissedBtn" class="primary-btn hidden">Retry Missed Questions</button>
+          <button id="retryMissedBtn" class="primary-btn hidden">Retry Missed</button>
           <button id="newQuizBtn" class="glass-btn">New Quiz</button>
         </div>
       </div>
@@ -196,11 +232,31 @@
     <section id="view-formulas" class="view">
       <div class="view-head">
         <h1 class="view-title">Formula &amp; Reference Sheet</h1>
-        <span id="formulaCount" class="muted mono"></span>
+        <span id="formulaCount" class="muted mono small"></span>
       </div>
       <div id="formulaGrid" class="formula-grid"></div>
     </section>
   </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-nav glass mobile-only" role="tablist" aria-label="Mobile Navigation">
+    <button class="m-tab active" data-view="reviewer" role="tab" aria-selected="true">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Reviewer</span>
+    </button>
+    <button class="m-tab" data-view="flashcards" role="tab" aria-selected="false">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Cards</span>
+    </button>
+    <button class="m-tab" data-view="quiz" role="tab" aria-selected="false">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Quiz</span>
+    </button>
+    <button class="m-tab" data-view="formulas" role="tab" aria-selected="false">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      <span>Formulas</span>
+    </button>
+  </nav>
 
   <script src="data.js"></script>
   <script src="app.js"></script>

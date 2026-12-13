@@ -1,12 +1,14 @@
 (function () {
   const DATA = window.STUDY_DATA;
-  const STORAGE_KEY = "bscpe_exam_prep_sy2627_v1";
+  const STORAGE_KEY = "bscpe_exam_prep_sy2627_v2";
 
   const state = {
     view: "reviewer",
     course: "all",
     term: "all",
     search: "",
+    expandAllNotes: false,
+    openNotes: {},
     fcIndex: 0,
     fcUnmasteredOnly: false,
     fcOrder: [],
@@ -35,20 +37,107 @@
 
   const courseMap = Object.fromEntries(DATA.courses.map((c) => [c.id, c]));
 
-  // Init header links and course select
   document.getElementById("driveArchiveLink").href = DATA.meta.driveArchiveUrl;
   document.getElementById("finalsPdfLink").href = DATA.meta.finalsPdfFolderUrl;
   document.getElementById("statTotalHandouts").textContent = DATA.meta.totalHandouts;
   document.getElementById("statTotalCards").textContent = DATA.meta.totalFlashcards;
 
-  const courseSelect = document.getElementById("courseSelect");
-  DATA.courses.forEach((c) => {
-    const opt = document.createElement("option");
-    opt.value = c.id;
-    opt.textContent = `${c.code} — ${c.name}`;
-    courseSelect.appendChild(opt);
+  // --- COURSE & QUARTER DRAWER MENU ---
+  const drawer = document.getElementById("filterDrawer");
+  const backdrop = document.getElementById("drawerBackdrop");
+  const openMenuBtn = document.getElementById("openMenuBtn");
+  const closeMenuBtn = document.getElementById("closeMenuBtn");
+
+  function openDrawer() {
+    renderDrawerMenu();
+    drawer.classList.remove("hidden");
+    backdrop.classList.remove("hidden");
+    openMenuBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeDrawer() {
+    drawer.classList.add("hidden");
+    backdrop.classList.add("hidden");
+    openMenuBtn.setAttribute("aria-expanded", "false");
+  }
+
+  openMenuBtn.addEventListener("click", openDrawer);
+  closeMenuBtn.addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+
+  // Swipe-down gesture to close bottom sheet on mobile
+  let sheetTouchY = 0;
+  document.getElementById("drawerHandle").addEventListener("touchstart", (e) => {
+    sheetTouchY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  document.getElementById("drawerHandle").addEventListener("touchend", (e) => {
+    if (e.changedTouches[0].clientY - sheetTouchY > 45) closeDrawer();
+  }, { passive: true });
+
+  function updateScopeLabel() {
+    const cLabel = state.course === "all" ? "All Courses" : courseMap[state.course].code;
+    const tLabel = state.term === "all" ? "All Quarters" : state.term;
+    document.getElementById("activeScopeLabel").textContent = `${cLabel} · ${tLabel}`;
+  }
+
+  function renderDrawerMenu() {
+    document.querySelectorAll("#drawerTermPills .q-pill").forEach((p) => {
+      p.classList.toggle("active", p.dataset.term === state.term);
+    });
+
+    const list = document.getElementById("drawerCourseList");
+    const totalForTerm = DATA.courses.reduce(
+      (sum, c) => sum + c.handouts.filter((h) => state.term === "all" || h.term === state.term).length,
+      0
+    );
+
+    const rows = [
+      `
+      <button class="course-item ${state.course === "all" ? "active" : ""}" data-course="all">
+        <div class="course-item-main">
+          <span class="course-item-code">ALL</span>
+          <span class="course-item-name">All 9 Courses</span>
+        </div>
+        <span class="course-item-count">${totalForTerm}</span>
+      </button>`,
+    ];
+
+    DATA.courses.forEach((c) => {
+      const cnt = c.handouts.filter((h) => state.term === "all" || h.term === state.term).length;
+      rows.push(`
+      <button class="course-item ${state.course === c.id ? "active" : ""}" data-course="${c.id}">
+        <div class="course-item-main">
+          <span class="course-item-code">${c.code}</span>
+          <span class="course-item-name">${escapeHtml(c.name)}</span>
+        </div>
+        <span class="course-item-count">${cnt}</span>
+      </button>`);
+    });
+
+    list.innerHTML = rows.join("");
+  }
+
+  document.getElementById("drawerTermPills").addEventListener("click", (e) => {
+    const pill = e.target.closest("[data-term]");
+    if (!pill) return;
+    state.term = pill.dataset.term;
+    state.fcIndex = 0;
+    renderDrawerMenu();
+    updateScopeLabel();
+    refreshAll();
   });
 
+  document.getElementById("drawerCourseList").addEventListener("click", (e) => {
+    const item = e.target.closest("[data-course]");
+    if (!item) return;
+    state.course = item.dataset.course;
+    state.fcIndex = 0;
+    updateScopeLabel();
+    refreshAll();
+    closeDrawer();
+  });
+
+  // --- STATS & FILTERS ---
   function updateStats() {
     const revCount = Object.keys(state.progress.reviewed).length;
     const mastCount = Object.keys(state.progress.mastered).length;
@@ -75,26 +164,36 @@
     return true;
   }
 
-  // --- REVIEWER ---
+  // --- REVIEWER (ALL 72 HANDOUTS WITH FULL EXPANDABLE NOTES) ---
   function renderReviewer() {
     const list = document.getElementById("reviewerList");
     const items = [];
     DATA.courses.forEach((c) => {
       c.handouts.forEach((h) => {
-        const hay = `${c.code} ${c.name} ${h.term} ${h.label} ${h.title} ${h.summary}`;
+        const termsTxt = (h.keyTerms || []).join(" ");
+        const ptsTxt = (h.corePoints || []).join(" ");
+        const hay = `${c.code} ${c.name} ${h.term} ${h.label} ${h.title} ${h.summary} ${termsTxt} ${ptsTxt} ${h.examTip || ""}`;
         if (matchesFilters(c.id, h.term, hay)) items.push({ course: c, handout: h });
       });
     });
 
-    document.getElementById("reviewerCount").textContent = `${items.length} handout${items.length === 1 ? "" : "s"}`;
+    document.getElementById("reviewerCount").textContent = `${items.length} handout${items.length === 1 ? "" : "s"} covered`;
     if (!items.length) {
-      list.innerHTML = `<div class="glass panel muted">No handouts match the current filter.</div>`;
+      list.innerHTML = `<div class="glass panel muted">No handouts match this course, quarter, or search filter.</div>`;
       return;
     }
 
     list.innerHTML = items
       .map(({ course, handout }) => {
         const done = !!state.progress.reviewed[handout.id];
+        const isOpen = state.expandAllNotes || !!state.openNotes[handout.id];
+        const keyTermsHtml = (handout.keyTerms || [])
+          .map((t) => `<li>${escapeHtml(t)}</li>`)
+          .join("");
+        const corePtsHtml = (handout.corePoints || [])
+          .map((p) => `<li>${escapeHtml(p)}</li>`)
+          .join("");
+
         return `
         <article class="handout-card glass ${done ? "reviewed" : ""}">
           <div class="card-top">
@@ -106,10 +205,26 @@
             <div class="handout-course">${escapeHtml(course.name)}</div>
           </div>
           <p class="handout-summary">${escapeHtml(handout.summary)}</p>
+
+          ${
+            isOpen
+              ? `<div class="notes-panel">
+                  ${keyTermsHtml ? `<div><div class="notes-block-title">Key Terms &amp; Definitions</div><ul class="notes-list">${keyTermsHtml}</ul></div>` : ""}
+                  ${corePtsHtml ? `<div><div class="notes-block-title">Core Concepts &amp; Principles</div><ul class="notes-list">${corePtsHtml}</ul></div>` : ""}
+                  ${handout.examTip ? `<div class="exam-tip"><strong>Exam Focus:</strong> ${escapeHtml(handout.examTip)}</div>` : ""}
+                </div>`
+              : ""
+          }
+
           <div class="card-foot">
-            <div class="card-links">
-              ${course.elmsUrl ? `<a href="${course.elmsUrl}" target="_blank" rel="noopener">eLMS</a>` : ""}
-              ${course.driveUrl ? `<a href="${course.driveUrl}" target="_blank" rel="noopener">Drive</a>` : ""}
+            <div class="card-actions-left">
+              <button class="notes-toggle-btn" data-notes-id="${handout.id}">
+                ${isOpen ? "Hide Notes" : "Full Notes"}
+              </button>
+              <div class="card-links">
+                ${course.elmsUrl ? `<a href="${course.elmsUrl}" target="_blank" rel="noopener">eLMS</a>` : ""}
+                ${course.driveUrl ? `<a href="${course.driveUrl}" target="_blank" rel="noopener">Drive</a>` : ""}
+              </div>
             </div>
             <button class="check-btn ${done ? "done" : ""}" data-review-id="${handout.id}">
               ${done ? "Reviewed" : "Mark Reviewed"}
@@ -121,12 +236,29 @@
   }
 
   document.getElementById("reviewerList").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-review-id]");
-    if (!btn) return;
-    const id = btn.dataset.reviewId;
-    if (state.progress.reviewed[id]) delete state.progress.reviewed[id];
-    else state.progress.reviewed[id] = true;
-    saveProgress();
+    const revBtn = e.target.closest("[data-review-id]");
+    if (revBtn) {
+      const id = revBtn.dataset.reviewId;
+      if (state.progress.reviewed[id]) delete state.progress.reviewed[id];
+      else state.progress.reviewed[id] = true;
+      saveProgress();
+      renderReviewer();
+      return;
+    }
+    const notesBtn = e.target.closest("[data-notes-id]");
+    if (notesBtn) {
+      const id = notesBtn.dataset.notesId;
+      state.openNotes[id] = !(state.expandAllNotes || state.openNotes[id]);
+      if (state.expandAllNotes && !state.openNotes[id]) state.expandAllNotes = false;
+      renderReviewer();
+    }
+  });
+
+  document.getElementById("toggleAllNotesBtn").addEventListener("click", (e) => {
+    state.expandAllNotes = !state.expandAllNotes;
+    state.openNotes = {};
+    e.target.classList.toggle("active", state.expandAllNotes);
+    e.target.textContent = state.expandAllNotes ? "Collapse All Notes" : "Expand All Notes";
     renderReviewer();
   });
 
@@ -153,7 +285,7 @@
 
     if (!cards.length) {
       document.getElementById("fcFrontText").textContent = "No flashcards match this filter (or all are mastered).";
-      document.getElementById("fcBackText").textContent = "Adjust your course/term filter or toggle Unmastered Only.";
+      document.getElementById("fcBackText").textContent = "Open Course & Quarter menu to switch scope.";
       document.getElementById("fcBadge").textContent = "--";
       document.getElementById("fcBadgeBack").textContent = "--";
       document.getElementById("fcCounter").textContent = "0 / 0";
@@ -211,7 +343,6 @@
     renderFlashcards();
   });
 
-  // Mobile swipe gestures on flashcard
   let touchStartX = 0;
   fcCardEl.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
   fcCardEl.addEventListener("touchend", (e) => {
@@ -221,7 +352,7 @@
       setTimeout(() => {
         fcCardEl.classList.remove("swipe-ok", "swipe-warn");
         markFlashcard(dx > 0);
-      }, 150);
+      }, 140);
     }
   }, { passive: true });
 
@@ -295,13 +426,12 @@
 
     document.getElementById("quizMetaBadge").textContent = `${c.code} · ${item.term} · ${item.handout}`;
     document.getElementById("quizProgressText").textContent = `${qz.index + 1} / ${qz.questions.length}`;
-    document.getElementById("quizProgressBar").style.width = `${((qz.index) / qz.questions.length) * 100}%`;
+    document.getElementById("quizProgressBar").style.width = `${(qz.index / qz.questions.length) * 100}%`;
     document.getElementById("quizQuestionText").textContent = item.question;
     document.getElementById("quizExplanation").classList.add("hidden");
     document.getElementById("quizNextBtn").classList.add("hidden");
 
-    const list = document.getElementById("quizOptionsList");
-    list.innerHTML = item.options
+    document.getElementById("quizOptionsList").innerHTML = item.options
       .map(
         (opt, i) => `
       <button class="choice-btn" data-choice="${i}">
@@ -317,8 +447,7 @@
     if (!qz || qz.answered) return;
     qz.answered = true;
     const item = qz.questions[qz.index];
-    const buttons = document.querySelectorAll("#quizOptionsList .choice-btn");
-    buttons.forEach((btn, i) => {
+    document.querySelectorAll("#quizOptionsList .choice-btn").forEach((btn, i) => {
       btn.disabled = true;
       if (i === item.answerIndex) btn.classList.add("correct");
       else if (i === choiceIdx) btn.classList.add("wrong");
@@ -343,7 +472,7 @@
     exp.classList.remove("hidden");
 
     const nextBtn = document.getElementById("quizNextBtn");
-    nextBtn.textContent = qz.index + 1 === qz.questions.length ? "Finish Exam" : "Next Question →";
+    nextBtn.textContent = qz.index + 1 === qz.questions.length ? "Finish Exam" : "Next →";
     nextBtn.classList.remove("hidden");
   }
 
@@ -358,12 +487,8 @@
     document.getElementById("resultScoreBig").textContent = `${pct}%`;
     document.getElementById("resultScoreSub").textContent = `${qz.score} of ${total} correct`;
 
-    const bd = document.getElementById("resultBreakdown");
-    bd.innerHTML = Object.entries(qz.byCourse)
-      .map(([cid, stat]) => {
-        const c = courseMap[cid];
-        return `<div class="breakdown-item"><span>${c.code}</span><span class="mono">${stat.right}/${stat.total}</span></div>`;
-      })
+    document.getElementById("resultBreakdown").innerHTML = Object.entries(qz.byCourse)
+      .map(([cid, stat]) => `<div class="breakdown-item"><span>${courseMap[cid].code}</span><span class="mono">${stat.right}/${stat.total}</span></div>`)
       .join("");
 
     document.getElementById("retryMissedBtn").classList.toggle("hidden", qz.missed.length === 0);
@@ -398,54 +523,50 @@
     });
     document.getElementById("formulaCount").textContent = `${items.length} formulas`;
     document.getElementById("formulaGrid").innerHTML = items
-      .map((f) => {
-        const c = courseMap[f.courseId];
-        return `
-        <div class="formula-card glass">
-          <div class="card-top">
-            <span class="badge">${c.code}</span>
-            <span class="badge term-${f.term}">${f.term}</span>
-          </div>
-          <div class="formula-name">${escapeHtml(f.name)}</div>
-          <div class="formula-expr">${f.html}</div>
-        </div>`;
-      })
+      .map((f) => `
+      <div class="formula-card glass">
+        <div class="card-top">
+          <span class="badge">${courseMap[f.courseId].code}</span>
+          <span class="badge term-${f.term}">${f.term}</span>
+        </div>
+        <div class="formula-name">${escapeHtml(f.name)}</div>
+        <div class="formula-expr">${f.html}</div>
+      </div>`)
       .join("");
   }
 
-  // --- GLOBAL CONTROLS & KEYBOARD ---
-  function refreshAll() {
-    renderReviewer();
-    renderFlashcards();
-    updateQuizAvailability();
-    renderFormulas();
+  // --- NAVIGATION, SEARCH & KEYBOARD ---
+  function switchView(viewName) {
+    state.view = viewName;
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      const active = btn.dataset.view === viewName;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.view = btn.dataset.view;
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        b.classList.toggle("active", b === btn);
-        b.setAttribute("aria-selected", String(b === btn));
-      });
-      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${state.view}`));
-    });
+  document.querySelectorAll("[data-view]").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
 
-  courseSelect.addEventListener("change", () => { state.course = courseSelect.value; state.fcIndex = 0; refreshAll(); });
-  document.getElementById("termPills").addEventListener("click", (e) => {
-    const pill = e.target.closest("[data-term]");
-    if (!pill) return;
-    state.term = pill.dataset.term;
-    document.querySelectorAll("#termPills .pill").forEach((p) => p.classList.toggle("active", p === pill));
+  const searchInput = document.getElementById("searchInput");
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
+  searchInput.addEventListener("input", () => {
+    state.search = searchInput.value.trim();
+    clearSearchBtn.classList.toggle("hidden", !state.search);
     state.fcIndex = 0;
     refreshAll();
   });
-  document.getElementById("searchInput").addEventListener("input", (e) => {
-    state.search = e.target.value.trim();
+  clearSearchBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    state.search = "";
+    clearSearchBtn.classList.add("hidden");
     state.fcIndex = 0;
     refreshAll();
   });
+
   document.getElementById("resetProgressBtn").addEventListener("click", () => {
     if (!confirm("Reset all saved review, flashcard mastery, and quiz stats?")) return;
     state.progress = { reviewed: {}, mastered: {}, quizCorrect: 0, quizAttempted: 0 };
@@ -454,6 +575,7 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !drawer.classList.contains("hidden")) { closeDrawer(); return; }
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     if (state.view === "flashcards") {
       if (e.code === "Space") { e.preventDefault(); fcCardEl.classList.toggle("flipped"); }
@@ -467,10 +589,18 @@
     }
   });
 
+  function refreshAll() {
+    renderReviewer();
+    renderFlashcards();
+    updateQuizAvailability();
+    renderFormulas();
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
 
+  updateScopeLabel();
   updateStats();
   refreshAll();
 })();
